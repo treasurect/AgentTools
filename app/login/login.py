@@ -22,4 +22,6 @@ async def login():
         #         "message": response.text
         #     }))
         response.raise_for_status()
-        TokenManager.set_token(response.json()["data"]["token"])
+        data = response.json()["data"]
+        TokenManager.set_token(data["token"])
+        TokenManager.set_user_id(data["userId"])
