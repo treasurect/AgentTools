@@ -1,7 +1,7 @@
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.ai import AiMessage
+from app.db.message_dto import AiMessage
 
 
 class MessageRepository:

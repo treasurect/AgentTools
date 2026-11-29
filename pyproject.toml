@@ -7,11 +7,16 @@ dependencies = [
     "aiomysql>=0.2.0",
     "fastapi>=0.165.0",
     "greenlet>=3.0.0",
-    "httpx>=0.28.1",
+    "httpx>=0.29.0",
     "pydantic>=2.14.4",
     "pymysql>=1.1.0",
     "pypinyin>=0.55.0",
     "sqlalchemy>=2.0.0",
     "toolregistry>=0.21.0",
     "uvicorn>=0.54.0",
+    "pythoncore>=0.1.0",
+    "datetime>=6.0",
 ]
+
+[tool.uv.sources]
+pythoncore = { path = "PythonCore" }

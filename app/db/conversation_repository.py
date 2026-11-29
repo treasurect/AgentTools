@@ -1,7 +1,8 @@
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.ai import AiConversation, AiMessage
+from app.db.conversation_dto import AiConversation
+from app.db.message_dto import AiMessage
 
 
 class ConversationRepository:

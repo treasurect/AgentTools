@@ -1,0 +1,3 @@
+[submodule "PythonCore"]
+	path = PythonCore
+	url = https://github.com/treasurect/PythonCore.git
