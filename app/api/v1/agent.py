@@ -1,0 +1,37 @@
+import json
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db._database import get_db
+from app.schemas.agent import AgentChatRequest, AgentChatResponse
+
+router = APIRouter(prefix="/api/agent", tags=["agent"])
+
+
+@router.post("/chat", response_model=AgentChatResponse)
+async def chat(request: Request, payload: AgentChatRequest, db: AsyncSession = Depends(get_db)):
+    result = await request.app.state.agent.chat(
+        db,
+        payload.project_id,
+        payload.message,
+        payload.session_id,
+        payload.model_id,
+    )
+    return result
+
+
+@router.post("/chatStream")
+async def chat_stream(request: Request, payload: AgentChatRequest, db: AsyncSession = Depends(get_db)):
+    async def event_stream():
+        async for event in request.app.state.agent.chat_stream(
+            db,
+            payload.project_id,
+            payload.message,
+            payload.session_id,
+            payload.model_id,
+        ):
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")

@@ -6,14 +6,15 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
+
+from app.models.base import Base
 
 # 数据库连接配置
 DB_USER = os.getenv("DB_USER", "treasure")
 DB_PASSWORD = os.getenv("DB_PWD","")
 DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
 DB_PORT = os.getenv("DB_PORT", "3306")
-DB_NAME = os.getenv("DB_NAME", "restart_ai")
+DB_NAME = os.getenv("DB_NAME", "restart_agent")
 
 DATABASE_URL = (
     f"mysql+aiomysql://"
@@ -24,13 +25,6 @@ DATABASE_URL = (
     f"{DB_NAME}"
     f"?charset=utf8mb4"
 )
-
-
-# ORM 基类
-class Base(DeclarativeBase):
-    pass
-
-
 # 异步数据库引擎
 engine = create_async_engine(
     DATABASE_URL,

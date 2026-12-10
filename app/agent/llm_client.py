@@ -3,7 +3,7 @@ import json
 import httpx
 
 from app.core import config
-from pythoncore.core.token_manager import TokenManager
+from pythoncore.token_manager import TokenManager
 
 
 class LLMClient:
@@ -36,7 +36,7 @@ class LLMClient:
             response.raise_for_status()
             return response.json()
 
-    async def chat(self, messages: list, model_id: str = "deepseek-flash", tools=None, options=None) -> dict:
+    async def chat(self, messages: list, model_id: str = config.DEFAULT_MODEL, tools=None, options=None) -> dict:
         async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT) as client:
             response = await client.post(
                 f"{config.BASE_URL}/api/llm/chat",
@@ -46,7 +46,7 @@ class LLMClient:
             response.raise_for_status()
             return response.json()
 
-    async def chatStream(self, messages: list, model_id: str = "deepseek-flash", tools=None, options=None):
+    async def chatStream(self, messages: list, model_id: str = config.DEFAULT_MODEL, tools=None, options=None):
         async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT).stream(
                 "POST",
                 f"{config.BASE_URL}/api/llm/chat/stream",

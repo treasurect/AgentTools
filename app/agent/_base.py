@@ -6,9 +6,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 class BaseAgent(ABC):
 
     @abstractmethod
-    async def chat(self, db: AsyncSession, message: str, conversation_id: int | None = None, model_id: str | None = None) -> dict:
+    async def chat(
+        self,
+        db: AsyncSession,
+        project_id: str,
+        message: str,
+        session_id: str | None = None,
+        model_id: str | None = None,
+    ) -> dict:
         pass
 
     @abstractmethod
-    async def chat_stream(self, db: AsyncSession, message: str, conversation_id: int | None = None, model_id: str | None = None):
+    async def chat_stream(
+        self,
+        db: AsyncSession,
+        project_id: str,
+        message: str,
+        session_id: str | None = None,
+        model_id: str | None = None,
+    ):
         pass
