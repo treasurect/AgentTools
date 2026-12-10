@@ -21,9 +21,9 @@ class ContextBuilder:
         if session.summary:
             messages.append(self._system_message(f"以下是此前对话的摘要：\n{session.summary}"))
 
-        important_text = self._build_important_info_text(recent_turns)
-        if important_text:
-            messages.append(self._system_message(f"以下是近期重要信息：\n{important_text}"))
+        # important_text = self._build_important_info_text(recent_turns)
+        # if important_text:
+        #     messages.append(self._system_message(f"以下是近期重要信息：\n{important_text}"))
 
         for message in recent_messages:
             messages.append(self._message_to_llm(message))
@@ -53,9 +53,13 @@ class ContextBuilder:
             }
 
         if role == "ASSISTANT" and content.get("tool_calls"):
+            contents = []
+            text = self._parts_to_text(content.get("parts", []))
+            if text:
+                contents.append({"type": "TEXT", "text": text})
             return {
                 "role": role,
-                "contents": [],
+                "contents": contents,
                 "toolCalls": content["tool_calls"],
             }
 

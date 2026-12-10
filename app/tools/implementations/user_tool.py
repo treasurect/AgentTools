@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from app.tools.decorators import register_tool
 
 from app.tools.base_tool import BaseTool
-from app.core import config
+from pythoncore import config
 from pythoncore.token_manager import TokenManager
 
 

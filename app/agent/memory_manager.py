@@ -1,9 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import SUMMARY_TURN_THRESHOLD
 from app.repositories.message_repository import MessageRepository
 from app.repositories.session_repository import SessionRepository
 from app.repositories.turn_repository import TurnRepository
+from pythoncore.config import SUMMARY_TURN_THRESHOLD
 
 
 class MemoryManager:

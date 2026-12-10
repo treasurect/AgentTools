@@ -5,7 +5,7 @@ from app.db._database import get_db
 from app.schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate
 from app.services.project_service import ProjectService
 
-router = APIRouter(prefix="/api/projects", tags=["projects"])
+router = APIRouter(prefix="/api/agent/projects", tags=["projects"])
 
 
 @router.post("", response_model=ProjectResponse)

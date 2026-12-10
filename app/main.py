@@ -6,10 +6,13 @@ from app.agent.agent import Agent
 from app.agent.llm_client import LLMClient
 from app.api.v1 import agent_router, history_router, project_router, session_router
 from app.tools import tool_loader
+from pythoncore.token_manager import TokenManager
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await TokenManager.init()
+
     registry = tool_loader.load_tools()
     llm = LLMClient()
     app.state.agent = Agent(llm, registry)

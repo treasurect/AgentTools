@@ -5,7 +5,7 @@ from app.db._database import get_db
 from app.schemas.session import SessionCreate, SessionResponse, SessionUpdate
 from app.services.session_service import SessionService
 
-router = APIRouter(prefix="/api", tags=["sessions"])
+router = APIRouter(prefix="/api/agent", tags=["sessions"])
 
 
 @router.post("/projects/{project_id}/sessions", response_model=SessionResponse)

@@ -2,7 +2,7 @@ import json
 
 import httpx
 
-from app.core import config
+from pythoncore import config
 from pythoncore.token_manager import TokenManager
 
 

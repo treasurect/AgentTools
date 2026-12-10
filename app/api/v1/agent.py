@@ -33,5 +33,7 @@ async def chat_stream(request: Request, payload: AgentChatRequest, db: AsyncSess
             payload.model_id,
         ):
             yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+            if event.get("type") == "DONE":
+                yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")

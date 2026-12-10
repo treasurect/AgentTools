@@ -6,7 +6,7 @@ from app.schemas.message import MessageResponse
 from app.schemas.turn import TurnResponse
 from app.services.history_service import HistoryService
 
-router = APIRouter(prefix="/api/sessions", tags=["history"])
+router = APIRouter(prefix="/api/agent/sessions", tags=["history"])
 
 
 @router.get("/{session_id}/turns", response_model=list[TurnResponse])

@@ -5,12 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.context_builder import ContextBuilder
 from app.agent.memory_manager import MemoryManager
-from app.core.config import DEFAULT_MODEL, RECENT_TURNS
 from app.core.exceptions import AgentExecutionError, NotFoundError
 from app.repositories.message_repository import MessageRepository
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.session_repository import SessionRepository
 from app.repositories.turn_repository import TurnRepository
+from pythoncore.config import DEFAULT_MODEL, RECENT_TURNS
 
 
 class ChatService:
@@ -60,8 +60,8 @@ class ChatService:
                     }
 
                 sequence = await self._next_sequence(turn.id)
-                await self._save_assistant_tool_calls(turn, tool_calls, sequence)
-                working_messages.append(self._assistant_tool_calls_message(tool_calls))
+                await self._save_assistant_tool_calls(turn, content, tool_calls, sequence)
+                working_messages.append(self._assistant_tool_calls_message(content, tool_calls))
 
                 for result in await self._execute_tools(tool_calls):
                     sequence = await self._next_sequence(turn.id)
@@ -113,8 +113,8 @@ class ChatService:
                     return
 
                 sequence = await self._next_sequence(turn.id)
-                await self._save_assistant_tool_calls(turn, tool_calls, sequence)
-                working_messages.append(self._assistant_tool_calls_message(tool_calls))
+                await self._save_assistant_tool_calls(turn, content, tool_calls, sequence)
+                working_messages.append(self._assistant_tool_calls_message(content, tool_calls))
                 yield {"type": "TOOL_CALL", "toolCalls": tool_calls}
 
                 for result in await self._execute_tools(tool_calls):
@@ -184,12 +184,16 @@ class ChatService:
             status="completed",
         )
 
-    async def _save_assistant_tool_calls(self, turn, tool_calls: list, sequence: int):
+    async def _save_assistant_tool_calls(self, turn, content: str, tool_calls: list, sequence: int):
+        message_content: dict = {"tool_calls": tool_calls}
+        if content:
+            message_content["parts"] = [{"type": "text", "text": content}]
+
         await self.message_repo.create(
             turn_id=turn.id,
             session_id=turn.session_id,
             role="assistant",
-            content={"tool_calls": tool_calls},
+            content=message_content,
             message_type="tool_call",
             sequence=sequence,
             status="completed",
@@ -301,8 +305,11 @@ class ChatService:
         turn.output_tokens = int(turn.output_tokens or 0) + int(output_tokens)
         turn.total_tokens = int(turn.total_tokens or 0) + int(total_tokens)
 
-    def _assistant_tool_calls_message(self, tool_calls: list[dict]) -> dict:
-        return {"role": "ASSISTANT", "contents": [], "toolCalls": tool_calls}
+    def _assistant_tool_calls_message(self, content: str, tool_calls: list[dict]) -> dict:
+        contents = []
+        if content:
+            contents.append({"type": "TEXT", "text": content})
+        return {"role": "ASSISTANT", "contents": contents, "toolCalls": tool_calls}
 
     def _tool_message(self, result: dict) -> dict:
         return {
