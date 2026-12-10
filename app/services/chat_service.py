@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.context_builder import ContextBuilder
 from app.agent.memory_manager import MemoryManager
+from app.core.error_code import ErrorCode
 from app.core.exceptions import AgentExecutionError, NotFoundError
 from app.repositories.message_repository import MessageRepository
 from app.repositories.project_repository import ProjectRepository
@@ -71,7 +72,7 @@ class ChatService:
         except Exception as exc:
             await self.turn_repo.mark_failed(turn.id, str(exc))
             await self.db.commit()
-            raise AgentExecutionError(str(exc)) from exc
+            raise AgentExecutionError(ErrorCode.INTERNAL_ERROR.message) from exc
 
     async def chat_stream(self, project_id: str, message: str, session_id: str | None = None, model_id: str | None = None):
         project, session, turn, model_id = await self._prepare_chat(project_id, message, session_id, model_id)
@@ -131,7 +132,7 @@ class ChatService:
     async def _prepare_chat(self, project_id: str, message: str, session_id: str | None, model_id: str | None):
         project = await self.project_repo.get_by_id(project_id)
         if project is None:
-            raise NotFoundError("项目不存在")
+            raise NotFoundError(ErrorCode.NOT_FOUND.message)
 
         if session_id is None:
             session = await self.session_repo.create(project_id=project_id, title="新会话")
@@ -140,11 +141,11 @@ class ChatService:
         else:
             session = await self.session_repo.get_by_id(session_id)
             if session is None or session.project_id != project_id:
-                raise NotFoundError("会话不存在")
+                raise NotFoundError(ErrorCode.NOT_FOUND.message)
 
         session = await self.session_repo.lock_by_id(session.id)
         if session is None:
-            raise NotFoundError("会话不存在")
+            raise NotFoundError(ErrorCode.NOT_FOUND.message)
 
         final_model_id = model_id or session.model_id or DEFAULT_MODEL
         turn_index = await self.turn_repo.get_next_turn_index(session.id)
