@@ -53,7 +53,7 @@ class ToolRegistry:
 
         return name in self._tools
 
-    async def execute(self, name: str, **kwargs):
+    async def execute(self, name: str, token: str | None = None, **kwargs):
         """校验参数并执行工具"""
 
         tool = self.get(name)
@@ -62,7 +62,7 @@ class ToolRegistry:
 
         arguments = args.model_dump()
 
-        return await tool.execute(**arguments)
+        return await tool.execute(**arguments, token=token)
 
     def get_schemas(self) -> list[dict[str, Any]]:
         """

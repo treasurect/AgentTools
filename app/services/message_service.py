@@ -1,12 +1,12 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundError
+from pythoncore.exceptions import NotFoundError
 from app.repositories.message_repository import MessageRepository
 from app.repositories.session_repository import SessionRepository
 from app.repositories.turn_repository import TurnRepository
 
 
-class HistoryService:
+class MessageService:
     def __init__(self, db: AsyncSession):
         self.db = db
         self.session_repo = SessionRepository(db)

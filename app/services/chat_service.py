@@ -5,8 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.context_builder import ContextBuilder
 from app.agent.memory_manager import MemoryManager
-from app.core.error_code import ErrorCode
-from app.core.exceptions import AgentExecutionError, NotFoundError
+from pythoncore.error_code import ErrorCode
+from pythoncore.exceptions import AgentExecutionError, NotFoundError
 from app.repositories.message_repository import MessageRepository
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.session_repository import SessionRepository
@@ -15,12 +15,13 @@ from pythoncore.config import DEFAULT_MODEL, RECENT_TURNS
 
 
 class ChatService:
-    def __init__(self, db: AsyncSession, llm, tool_registry, system_prompt: str | None = None):
+    def __init__(self, db: AsyncSession, llm, tool_registry, system_prompt: str | None = None, token: str = ""):
         self.db = db
         self.llm = llm
         self.tool_registry = tool_registry
+        self.token = token
         self.context_builder = ContextBuilder(system_prompt or "你是一个乐于助人的AI助手。")
-        self.memory_manager = MemoryManager(llm)
+        self.memory_manager = MemoryManager(llm, token=token)
         self.project_repo = ProjectRepository(db)
         self.session_repo = SessionRepository(db)
         self.turn_repo = TurnRepository(db)
@@ -37,6 +38,7 @@ class ChatService:
                     messages=working_messages,
                     model_id=model_id,
                     tools=self.tool_registry.get_schemas(),
+                    token=self.token,
                 )
                 content = response.get("content") or ""
                 tool_calls = response.get("toolCalls") or []
@@ -233,7 +235,7 @@ class ChatService:
                 except json.JSONDecodeError:
                     arguments = {}
 
-            result = await self.tool_registry.execute(tool_name, **arguments)
+            result = await self.tool_registry.execute(tool_name, token=self.token, **arguments)
             if not isinstance(result, str):
                 result = json.dumps(result, ensure_ascii=False)
             results.append({
@@ -252,6 +254,7 @@ class ChatService:
             messages=messages,
             model_id=model_id,
             tools=self.tool_registry.get_schemas(),
+            token=self.token,
         ):
             event_type = event.get("type")
             if event_type == "CONTENT":

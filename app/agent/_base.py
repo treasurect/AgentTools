@@ -13,6 +13,7 @@ class BaseAgent(ABC):
         message: str,
         session_id: str | None = None,
         model_id: str | None = None,
+        token: str = "",
     ) -> dict:
         pass
 
@@ -24,5 +25,6 @@ class BaseAgent(ABC):
         message: str,
         session_id: str | None = None,
         model_id: str | None = None,
+        token: str = "",
     ):
         pass

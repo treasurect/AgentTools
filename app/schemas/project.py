@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=128)
     description: str | None = None
-    owner_id: str | None = Field(default=None, max_length=36)
+    owner_id: str = Field(min_length=1, max_length=36)
 
 
 class ProjectUpdate(BaseModel):

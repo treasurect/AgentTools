@@ -7,8 +7,9 @@ from pythoncore.config import SUMMARY_TURN_THRESHOLD
 
 
 class MemoryManager:
-    def __init__(self, llm):
+    def __init__(self, llm, token: str = ""):
         self.llm = llm
+        self.token = token
 
     async def maybe_update_summary(self, db: AsyncSession, session_id: str) -> None:
         session_repo = SessionRepository(db)
@@ -38,7 +39,8 @@ class MemoryManager:
             f"新增对话：\n{new_text}"
         )
         response = await self.llm.chat(
-            messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}]
+            messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}],
+            token=self.token,
         )
         new_summary = response.get("content") or ""
         if not new_summary:
@@ -68,7 +70,8 @@ class MemoryManager:
             f"{text}"
         )
         response = await self.llm.chat(
-            messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}]
+            messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}],
+            token=self.token,
         )
         content = response.get("content") or ""
         info = self._parse_important_info(content)

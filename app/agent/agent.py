@@ -17,8 +17,9 @@ class Agent(BaseAgent):
         message: str,
         session_id: str | None = None,
         model_id: str | None = None,
+        token: str = "",
     ):
-        service = ChatService(db, self.llm, self.tool_registry)
+        service = ChatService(db, self.llm, self.tool_registry, token=token)
         return await service.chat(project_id, message, session_id, model_id)
 
     async def chat_stream(
@@ -28,7 +29,8 @@ class Agent(BaseAgent):
         message: str,
         session_id: str | None = None,
         model_id: str | None = None,
+        token: str = "",
     ):
-        service = ChatService(db, self.llm, self.tool_registry)
+        service = ChatService(db, self.llm, self.tool_registry, token=token)
         async for event in service.chat_stream(project_id, message, session_id, model_id):
             yield event

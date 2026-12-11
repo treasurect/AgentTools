@@ -3,16 +3,15 @@ import json
 import httpx
 
 from pythoncore import config
-from pythoncore.token_manager import TokenManager
 
 
 class LLMClient:
     def __init__(self):
         pass
 
-    def _headers(self):
+    def _headers(self, token: str):
         return {
-            "Authorization": f"Bearer {TokenManager.get_token()}",
+            "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
 
@@ -27,30 +26,30 @@ class LLMClient:
             data["options"] = options
         return data
 
-    async def models(self):
+    async def models(self, token: str):
         async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT) as client:
             response = await client.post(
                 f"{config.BASE_URL}/api/llm/models",
-                headers=self._headers()
+                headers=self._headers(token)
             )
             response.raise_for_status()
             return response.json()
 
-    async def chat(self, messages: list, model_id: str = config.DEFAULT_MODEL, tools=None, options=None) -> dict:
+    async def chat(self, messages: list, model_id: str = config.DEFAULT_MODEL, tools=None, options=None, token: str = "") -> dict:
         async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT) as client:
             response = await client.post(
                 f"{config.BASE_URL}/api/llm/chat",
-                headers=self._headers(),
+                headers=self._headers(token),
                 json=self._req_data(model_id, messages, tools, options)
             )
             response.raise_for_status()
             return response.json()
 
-    async def chatStream(self, messages: list, model_id: str = config.DEFAULT_MODEL, tools=None, options=None):
+    async def chatStream(self, messages: list, model_id: str = config.DEFAULT_MODEL, tools=None, options=None, token: str = ""):
         async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT).stream(
                 "POST",
                 f"{config.BASE_URL}/api/llm/chat/stream",
-                headers=self._headers(),
+                headers=self._headers(token),
                 json=self._req_data(model_id, messages, tools, options),
                 timeout=config.REQUEST_TIMEOUT
             ) as response:

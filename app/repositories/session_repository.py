@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.id import new_id
+from pythoncore.id import new_id
 from app.models.session import AgentSession
 
 

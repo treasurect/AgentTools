@@ -5,7 +5,6 @@ from app.tools.decorators import register_tool
 
 from app.tools.base_tool import BaseTool
 from pythoncore import config
-from pythoncore.token_manager import TokenManager
 
 
 class getUserArgs(BaseModel):
@@ -34,10 +33,13 @@ class GetUserTool(BaseTool, ABC):
         return getUserArgs
 
     async def execute(self, **kwargs):
+        token = kwargs.get("token")
+        if not token:
+            raise ValueError("缺少访问 token")
         url = f"{config.BASE_URL}/api/user/{kwargs['user_id']}"
         async with httpx.AsyncClient(
                 headers={
-                    "Authorization": f"Bearer {TokenManager.get_token()}"
+                    "Authorization": f"Bearer {token}"
                 },
                 timeout=10
         ) as client:

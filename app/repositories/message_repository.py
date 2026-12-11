@@ -1,7 +1,7 @@
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.id import new_id
+from pythoncore.id import new_id
 from app.models.message import Message
 
 

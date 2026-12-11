@@ -3,27 +3,41 @@ import json
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.agent.agent import Agent
 
 from app.db._database import get_db
+from app.api.token import get_bearer_token
 from app.schemas.agent import AgentChatRequest, AgentChatResponse
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
 
 @router.post("/chat", response_model=AgentChatResponse)
-async def chat(request: Request, payload: AgentChatRequest, db: AsyncSession = Depends(get_db)):
+async def chat(
+    request: Request,
+    payload: AgentChatRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    token = get_bearer_token(request)
     result = await request.app.state.agent.chat(
         db,
         payload.project_id,
         payload.message,
         payload.session_id,
         payload.model_id,
+        token,
     )
     return result
 
 
 @router.post("/chatStream")
-async def chat_stream(request: Request, payload: AgentChatRequest, db: AsyncSession = Depends(get_db)):
+async def chat_stream(
+    request: Request,
+    payload: AgentChatRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    token = get_bearer_token(request)
+
     async def event_stream():
         async for event in request.app.state.agent.chat_stream(
             db,
@@ -31,6 +45,7 @@ async def chat_stream(request: Request, payload: AgentChatRequest, db: AsyncSess
             payload.message,
             payload.session_id,
             payload.model_id,
+            token,
         ):
             yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
             if event.get("type") == "DONE":

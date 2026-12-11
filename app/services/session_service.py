@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundError
+from pythoncore.exceptions import NotFoundError
 from app.repositories.project_repository import ProjectRepository
 from app.repositories.session_repository import SessionRepository
 from app.schemas.session import SessionCreate, SessionUpdate
