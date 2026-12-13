@@ -19,10 +19,11 @@ async def chat(
     db: AsyncSession = Depends(get_db),
 ):
     token = get_bearer_token(request)
+    messages = [message.model_dump() for message in payload.messages]
     result = await request.app.state.agent.chat(
         db,
         payload.project_id,
-        payload.message,
+        messages,
         payload.session_id,
         payload.model_id,
         token,
@@ -37,12 +38,13 @@ async def chat_stream(
     db: AsyncSession = Depends(get_db),
 ):
     token = get_bearer_token(request)
+    messages = [message.model_dump() for message in payload.messages]
 
     async def event_stream():
         async for event in request.app.state.agent.chat_stream(
             db,
             payload.project_id,
-            payload.message,
+            messages,
             payload.session_id,
             payload.model_id,
             token,

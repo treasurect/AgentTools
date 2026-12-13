@@ -14,7 +14,7 @@ class ContextBuilder:
         session: AgentSession,
         recent_turns: list[Turn],
         recent_messages: list[Message],
-        current_message: str,
+        current_messages: list[dict],
     ) -> list[dict]:
         messages: list[dict] = [self._system_message(self.system_prompt)]
 
@@ -28,7 +28,7 @@ class ContextBuilder:
         for message in recent_messages:
             messages.append(self._message_to_llm(message))
 
-        messages.append(self._user_message(current_message))
+        messages.append(self._user_message(current_messages))
         return messages
 
     def _build_important_info_text(self, turns: list[Turn]) -> str:
@@ -63,18 +63,40 @@ class ContextBuilder:
                 "toolCalls": content["tool_calls"],
             }
 
+        if role == "USER":
+            return {
+                "role": role,
+                "contents": self._parts_to_llm(content.get("parts", [])),
+            }
+
         return {
             "role": role,
             "contents": [{"type": "TEXT", "text": self._parts_to_text(content.get("parts", []))}],
         }
+
+    def _parts_to_llm(self, parts: list) -> list[dict]:
+        contents: list[dict] = []
+        for part in parts or []:
+            if isinstance(part, str):
+                contents.append({"type": "TEXT", "text": part})
+                continue
+
+            part_type = str(part.get("type", "text")).upper()
+            if part_type == "TEXT":
+                text = part.get("text", part.get("content", ""))
+                contents.append({"type": "TEXT", "text": str(text)})
+            elif part_type == "IMAGE":
+                image_url = part.get("imageUrl", part.get("image_url", part.get("content", "")))
+                contents.append({"type": "IMAGE", "imageUrl": str(image_url)})
+        return contents
 
     def _parts_to_text(self, parts: list) -> str:
         texts: list[str] = []
         for part in parts or []:
             if isinstance(part, str):
                 texts.append(part)
-            elif isinstance(part, dict) and part.get("type") == "text":
-                texts.append(part.get("text", ""))
+            elif isinstance(part, dict) and str(part.get("type", "text")).upper() == "TEXT":
+                texts.append(str(part.get("text", part.get("content", ""))))
         return "\n".join(texts)
 
     def _stringify(self, value) -> str:
@@ -85,5 +107,5 @@ class ContextBuilder:
     def _system_message(self, text: str) -> dict:
         return {"role": "SYSTEM", "contents": [{"type": "TEXT", "text": text}]}
 
-    def _user_message(self, text: str) -> dict:
-        return {"role": "USER", "contents": [{"type": "TEXT", "text": text}]}
+    def _user_message(self, messages: list[dict]) -> dict:
+        return {"role": "USER", "contents": self._parts_to_llm(messages)}

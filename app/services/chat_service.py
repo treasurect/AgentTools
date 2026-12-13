@@ -27,9 +27,9 @@ class ChatService:
         self.turn_repo = TurnRepository(db)
         self.message_repo = MessageRepository(db)
 
-    async def chat(self, project_id: str, message: str, session_id: str | None = None, model_id: str | None = None):
-        project, session, turn, model_id = await self._prepare_chat(project_id, message, session_id, model_id)
-        context = await self._build_context(session, message)
+    async def chat(self, project_id: str, messages: list[dict], session_id: str | None = None, model_id: str | None = None):
+        project, session, turn, model_id = await self._prepare_chat(project_id, messages, session_id, model_id)
+        context = await self._build_context(session, messages)
         working_messages = list(context)
 
         try:
@@ -52,7 +52,7 @@ class ChatService:
                         status="completed",
                         completed_at=datetime.utcnow(),
                     )
-                    await self._finish_session(session.id, message)
+                    await self._finish_session(session.id, messages)
                     await self.db.commit()
                     await self.memory_manager.maybe_update_summary(self.db, session.id)
                     return {
@@ -76,9 +76,9 @@ class ChatService:
             await self.db.commit()
             raise AgentExecutionError(ErrorCode.INTERNAL_ERROR.message) from exc
 
-    async def chat_stream(self, project_id: str, message: str, session_id: str | None = None, model_id: str | None = None):
-        project, session, turn, model_id = await self._prepare_chat(project_id, message, session_id, model_id)
-        context = await self._build_context(session, message)
+    async def chat_stream(self, project_id: str, messages: list[dict], session_id: str | None = None, model_id: str | None = None):
+        project, session, turn, model_id = await self._prepare_chat(project_id, messages, session_id, model_id)
+        context = await self._build_context(session, messages)
         working_messages = list(context)
 
         try:
@@ -103,7 +103,7 @@ class ChatService:
                         status="completed",
                         completed_at=datetime.utcnow(),
                     )
-                    await self._finish_session(session.id, message)
+                    await self._finish_session(session.id, messages)
                     await self.db.commit()
                     await self.memory_manager.maybe_update_summary(self.db, session.id)
                     yield {
@@ -131,7 +131,7 @@ class ChatService:
             await self.db.commit()
             yield {"type": "ERROR", "message": str(exc)}
 
-    async def _prepare_chat(self, project_id: str, message: str, session_id: str | None, model_id: str | None):
+    async def _prepare_chat(self, project_id: str, messages: list[dict], session_id: str | None, model_id: str | None):
         project = await self.project_repo.get_by_id(project_id)
         if project is None:
             raise NotFoundError(ErrorCode.NOT_FOUND.message)
@@ -152,26 +152,27 @@ class ChatService:
         final_model_id = model_id or session.model_id or DEFAULT_MODEL
         turn_index = await self.turn_repo.get_next_turn_index(session.id)
         turn = await self.turn_repo.create(session.id, turn_index, final_model_id)
-        await self._save_user_message(turn, message, sequence=1)
+        await self._save_user_message(turn, messages, sequence=1)
         await self.db.commit()
         return project, session, turn, final_model_id
 
-    async def _build_context(self, session, message: str):
+    async def _build_context(self, session, messages: list[dict]):
         recent_turns = await self.turn_repo.get_completed_after(
             session.id,
             after_turn_id=session.summary_upto_turn_id,
             limit=RECENT_TURNS,
         )
         recent_messages = await self.message_repo.get_by_turns([turn.id for turn in recent_turns])
-        return self.context_builder.build(session, recent_turns, recent_messages, message)
+        return self.context_builder.build(session, recent_turns, recent_messages, messages)
 
-    async def _save_user_message(self, turn, message: str, sequence: int):
+    async def _save_user_message(self, turn, messages: list[dict], sequence: int):
+        has_image = any(message.get("type") == "IMAGE" for message in messages)
         await self.message_repo.create(
             turn_id=turn.id,
             session_id=turn.session_id,
             role="user",
-            content={"parts": [{"type": "text", "text": message}]},
-            message_type="text",
+            content={"parts": messages},
+            message_type="multimodal" if has_image else "text",
             sequence=sequence,
             status="completed",
         )
@@ -217,11 +218,18 @@ class ChatService:
         messages = await self.message_repo.get_by_turn(turn_id)
         return len(messages) + 1
 
-    async def _finish_session(self, session_id: str, message: str) -> None:
+    async def _finish_session(self, session_id: str, messages: list[dict]) -> None:
         await self.session_repo.touch(session_id)
         session = await self.session_repo.get_by_id(session_id)
         if session is not None and session.title == "新会话":
-            await self.session_repo.update(session_id, title=message[:50])
+            title = self._title_from_messages(messages)
+            await self.session_repo.update(session_id, title=title)
+
+    def _title_from_messages(self, messages: list[dict]) -> str:
+        for message in messages:
+            if message.get("type") == "TEXT" and message.get("text"):
+                return str(message["text"])[:50]
+        return "[图片]"
 
     async def _execute_tools(self, tool_calls: list[dict]) -> list[dict]:
         results: list[dict] = []

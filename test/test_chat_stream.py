@@ -4,7 +4,7 @@ from app.services.chat_service import ChatService
 
 
 class FakeLLM:
-    async def chatStream(self, messages, model_id, tools=None, options=None):
+    async def chatStream(self, messages, model_id, tools=None, options=None, token=""):
         yield {"type": "CONTENT", "content": "你"}
         yield {"type": "CONTENT", "content": "好"}
         yield {"type": "USAGE", "usage": {"inputTokens": 10, "outputTokens": 2, "totalTokens": 12}}
