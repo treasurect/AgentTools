@@ -13,7 +13,7 @@ class TextMessage(BaseModel):
 class ImageMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["IMAGE"]
+    type: Literal["IMAGE_URL"]
     imageUrl: str = Field(min_length=1)
 
 

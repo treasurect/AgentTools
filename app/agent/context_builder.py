@@ -85,9 +85,9 @@ class ContextBuilder:
             if part_type == "TEXT":
                 text = part.get("text", part.get("content", ""))
                 contents.append({"type": "TEXT", "text": str(text)})
-            elif part_type == "IMAGE":
+            elif part_type == "IMAGE_URL":
                 image_url = part.get("imageUrl", part.get("image_url", part.get("content", "")))
-                contents.append({"type": "IMAGE", "imageUrl": str(image_url)})
+                contents.append({"type": "IMAGE_URL", "imageUrl": str(image_url)})
         return contents
 
     def _parts_to_text(self, parts: list) -> str:

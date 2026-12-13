@@ -166,7 +166,7 @@ class ChatService:
         return self.context_builder.build(session, recent_turns, recent_messages, messages)
 
     async def _save_user_message(self, turn, messages: list[dict], sequence: int):
-        has_image = any(message.get("type") == "IMAGE" for message in messages)
+        has_image = any(message.get("type") == "IMAGE_URL" for message in messages)
         await self.message_repo.create(
             turn_id=turn.id,
             session_id=turn.session_id,
