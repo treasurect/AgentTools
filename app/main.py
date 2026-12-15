@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.middleware.cors import CORSMiddleware
 
 from app.agent.agent import Agent
 from app.agent.llm_client import LLMClient
@@ -25,3 +26,14 @@ app.include_router(project_router)
 app.include_router(session_router)
 app.include_router(message_router)
 app.include_router(agent_router)
+
+app.add_middleware(CORSMiddleware,
+    allow_origins=[
+        "https://www.treasurect.site",
+        "https://treasurect.site",
+    ],
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
