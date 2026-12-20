@@ -47,6 +47,8 @@ llm-rosetta==0.13.0
     # via toolregistry
 opentelemetry-api==1.45.2
     # via fastapi
+psutil==7.2.2
+    # via agenttools
 pydantic==2.14.4
     # via
     #   agenttools

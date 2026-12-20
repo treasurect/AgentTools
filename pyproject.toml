@@ -16,6 +16,7 @@ dependencies = [
     "uvicorn>=0.54.0",
     "pythoncore>=0.1.0",
     "datetime>=6.0",
+    "psutil>=7.2.2",
 ]
 
 [tool.uv.sources]
