@@ -30,6 +30,7 @@ class AgentChatRequest(BaseModel):
     session_id: str | None = Field(default=None, max_length=36)
     messages: list[AgentChatMessage] = Field(min_length=1)
     model_id: str | None = Field(default=None, max_length=128)
+    options: dict | None
 
 
 class AgentChatResponse(BaseModel):

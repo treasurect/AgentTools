@@ -15,11 +15,12 @@ from pythoncore.config import DEFAULT_MODEL, RECENT_TURNS
 
 
 class ChatService:
-    def __init__(self, db: AsyncSession, llm, tool_registry, system_prompt: str | None = None, token: str = ""):
+    def __init__(self, db: AsyncSession, llm, tool_registry, system_prompt: str | None = None, token: str = "", options: dict | None = None):
         self.db = db
         self.llm = llm
         self.tool_registry = tool_registry
         self.token = token
+        self.options = options
         self.context_builder = ContextBuilder(system_prompt or "你是一个乐于助人的AI助手。")
         self.memory_manager = MemoryManager(llm, token=token)
         self.project_repo = ProjectRepository(db)
@@ -39,6 +40,7 @@ class ChatService:
                     model_id=model_id,
                     tools=self.tool_registry.get_schemas(),
                     token=self.token,
+                    options=self.options
                 )
                 content = response.get("content") or ""
                 tool_calls = response.get("toolCalls") or []
@@ -263,6 +265,7 @@ class ChatService:
             model_id=model_id,
             tools=self.tool_registry.get_schemas(),
             token=self.token,
+            options=self.options
         ):
             event_type = event.get("type")
             if event_type == "CONTENT":

@@ -20,6 +20,7 @@ async def chat(
 ):
     token = get_bearer_token(request)
     messages = [message.model_dump() for message in payload.messages]
+    options = payload.options
     result = await request.app.state.agent.chat(
         db,
         payload.project_id,
@@ -27,6 +28,7 @@ async def chat(
         payload.session_id,
         payload.model_id,
         token,
+        options
     )
     return result
 
@@ -39,6 +41,7 @@ async def chat_stream(
 ):
     token = get_bearer_token(request)
     messages = [message.model_dump() for message in payload.messages]
+    options = payload.options
 
     async def event_stream():
         async for event in request.app.state.agent.chat_stream(
@@ -48,6 +51,7 @@ async def chat_stream(
             payload.session_id,
             payload.model_id,
             token,
+            options
         ):
             yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
             if event.get("type") == "DONE":
