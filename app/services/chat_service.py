@@ -47,6 +47,8 @@ class ChatService:
                 self._apply_usage(turn, response.get("usage") or {})
 
                 if not tool_calls:
+                    if not content.strip():
+                        raise AgentExecutionError("模型未返回回答内容")
                     sequence = await self._next_sequence(turn.id)
                     await self._save_assistant_text(turn, content, sequence)
                     await self.turn_repo.update(
@@ -74,7 +76,9 @@ class ChatService:
                     working_messages.append(self._tool_message(result))
 
         except Exception as exc:
-            await self.turn_repo.mark_failed(turn.id, str(exc))
+            error_message = self._error_message(exc)
+            await self._save_assistant_failure(turn, error_message)
+            await self.turn_repo.mark_failed(turn.id, error_message)
             await self.db.commit()
             raise AgentExecutionError(ErrorCode.INTERNAL_ERROR.message) from exc
 
@@ -98,6 +102,8 @@ class ChatService:
                 self._apply_usage(turn, response.get("usage") or {})
 
                 if not tool_calls:
+                    if not content.strip():
+                        raise AgentExecutionError("模型未返回回答内容")
                     sequence = await self._next_sequence(turn.id)
                     await self._save_assistant_text(turn, content, sequence)
                     await self.turn_repo.update(
@@ -129,9 +135,15 @@ class ChatService:
                     yield {"type": "TOOL_RESULT", "result": result}
 
         except Exception as exc:
-            await self.turn_repo.mark_failed(turn.id, str(exc))
+            error_message = self._error_message(exc)
+            await self._save_assistant_failure(turn, error_message)
+            await self.turn_repo.mark_failed(turn.id, error_message)
             await self.db.commit()
-            yield {"type": "ERROR", "message": str(exc)}
+            yield {
+                "type": "ERROR",
+                "message": error_message,
+                "content": self._failure_text(error_message),
+            }
 
     async def _prepare_chat(self, project_id: str, messages: list[dict], session_id: str | None, model_id: str | None):
         project = await self.project_repo.get_by_id(project_id)
@@ -189,6 +201,27 @@ class ChatService:
             sequence=sequence,
             status="completed",
         )
+
+    async def _save_assistant_failure(self, turn, error_message: str):
+        sequence = await self._next_sequence(turn.id)
+        await self.message_repo.create(
+            turn_id=turn.id,
+            session_id=turn.session_id,
+            role="assistant",
+            content={"parts": [{"type": "text", "text": self._failure_text(error_message)}]},
+            message_type="text",
+            sequence=sequence,
+            status="failed",
+            error_message=error_message,
+        )
+
+    def _error_message(self, exc: Exception) -> str:
+        return str(exc).strip() or ErrorCode.INTERNAL_ERROR.message
+
+    def _failure_text(self, error_message: str) -> str:
+        if error_message.startswith("AI 回复失败"):
+            return error_message
+        return f"AI 回复失败：{error_message}"
 
     async def _save_assistant_tool_calls(self, turn, content: str, tool_calls: list, sequence: int):
         message_content: dict = {"tool_calls": tool_calls}
@@ -291,6 +324,12 @@ class ChatService:
                 usage = event.get("usage")
             elif event_type == "COMPLETE":
                 finish_reason = event.get("finishReason")
+            elif event_type == "ERROR":
+                raise RuntimeError(
+                    event.get("errorMessage")
+                    or event.get("message")
+                    or "LLM 流式请求失败"
+                )
 
         built_tool_calls = []
         for index in sorted(tool_calls.keys()):

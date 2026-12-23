@@ -38,10 +38,13 @@ class MemoryManager:
             f"原有摘要：{session.summary or '无'}\n\n"
             f"新增对话：\n{new_text}"
         )
-        response = await self.llm.chat(
-            messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}],
-            token=self.token,
-        )
+        try:
+            response = await self.llm.chat(
+                messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}],
+                token=self.token,
+            )
+        except Exception:
+            return
         new_summary = response.get("content") or ""
         if not new_summary:
             return
@@ -69,10 +72,13 @@ class MemoryManager:
             '{"facts": [], "decisions": [], "preferences": []}\n\n'
             f"{text}"
         )
-        response = await self.llm.chat(
-            messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}],
-            token=self.token,
-        )
+        try:
+            response = await self.llm.chat(
+                messages=[{"role": "USER", "contents": [{"type": "TEXT", "text": prompt}]}],
+                token=self.token,
+            )
+        except Exception:
+            return
         content = response.get("content") or ""
         info = self._parse_important_info(content)
         if info is not None:

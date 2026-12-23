@@ -5,6 +5,26 @@ import httpx
 from pythoncore import config
 
 
+def _parse_chat_response(payload) -> dict:
+    if not isinstance(payload, dict):
+        raise RuntimeError("LLM 返回数据格式错误")
+
+    if "code" in payload:
+        code = payload.get("code")
+        if code != 200:
+            raise RuntimeError(payload.get("msg") or f"LLM 请求失败：{code}")
+        data = payload.get("data")
+        if not isinstance(data, dict):
+            raise RuntimeError("LLM 返回数据格式错误")
+        payload = data
+
+    content = payload.get("content")
+    tool_calls = payload.get("toolCalls") or []
+    if (not isinstance(content, str) or not content.strip()) and not tool_calls:
+        raise RuntimeError("LLM 未返回回答内容")
+    return payload
+
+
 class LLMClient:
     def __init__(self):
         pass
@@ -43,7 +63,7 @@ class LLMClient:
                 json=self._req_data(model_id, messages, tools, options)
             )
             response.raise_for_status()
-            return response.json()
+            return _parse_chat_response(response.json())
 
     async def chatStream(self, messages: list, model_id: str = config.DEFAULT_MODEL, tools=None, options=None, token: str = ""):
         async with httpx.AsyncClient(timeout=config.REQUEST_TIMEOUT).stream(
